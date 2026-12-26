@@ -1,0 +1,1641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MaxHamster — Feed, Race, Win!</title>
+<meta property="og:title" content="MaxHamster" />
+<meta name="description" content="MaxHamster — a cute cartoon hamster racing game. Feed your hamster, beat rival hamsters, collect coins!">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ============ MaxHamster — cartoon flat vector styles ============ */
+:root{
+  --bg:#FFF6E5;
+  --primary:#FF9838;
+  --primary-dark:#D97B1E;
+  --text:#8C5A2B;
+  --text-soft:#B08D63;
+  --money:#58B368;
+  --money-dark:#418A4F;
+  --blue:#4FC3F7;
+  --blue-dark:#2FA0CF;
+  --pink:#F0629A;
+  --danger:#E96A5C;
+  --card:#FFFFFF;
+  --card-line:#F0E2C6;
+  --radius:16px;
+  --shadow:0 4px 0 rgba(140,90,43,.14);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--bg);
+  background-image:radial-gradient(rgba(255,152,56,.08) 1.7px, transparent 1.7px);
+  background-size:26px 26px;
+  font-family:'Fredoka','Baloo 2','Comic Sans MS','Arial Rounded MT Bold',sans-serif;
+  color:var(--text);
+  min-height:100dvh;
+}
+button{font-family:inherit;}
+.hidden{display:none !important;}
+#app{
+  max-width:480px;margin:0 auto;
+  padding:12px 16px calc(18px + env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;min-height:100dvh;gap:14px;
+}
+
+/* ---------- top bar ---------- */
+#topbar{display:flex;align-items:center;justify-content:space-between;padding:2px 2px;}
+.logo{display:flex;align-items:center;gap:8px;}
+.logo-text{font-size:22px;font-weight:700;color:var(--primary);letter-spacing:.3px;}
+.logo-accent{color:var(--text);}
+.coin-pill{
+  display:flex;align-items:center;gap:6px;
+  background:var(--card);border:3px solid var(--card-line);border-radius:999px;
+  padding:5px 14px 5px 10px;font-weight:700;font-size:18px;color:var(--money);
+  box-shadow:var(--shadow);
+}
+.coin-pill.bump{animation:coinBump .45s ease;}
+@keyframes coinBump{0%{transform:scale(1)}40%{transform:scale(1.15)}100%{transform:scale(1)}}
+
+/* ---------- footer ---------- */
+#footer{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--text-soft);padding:2px 6px;}
+.link-btn{background:none;border:none;color:var(--danger);font-size:13px;font-weight:600;cursor:pointer;text-decoration:underline;padding:4px;}
+.link-btn:hover{opacity:.75;}
+
+/* ---------- buttons ---------- */
+.btn{
+  border:none;cursor:pointer;border-radius:16px;padding:13px 22px;
+  font-size:17px;font-weight:700;color:#fff;background:var(--primary);
+  box-shadow:0 4px 0 var(--primary-dark);
+  transition:transform .08s ease, box-shadow .08s ease, filter .15s;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1.1;
+}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--primary-dark);}
+.btn:disabled{filter:grayscale(.75) opacity(.75);cursor:not-allowed;transform:none;}
+.btn.green{background:var(--money);box-shadow:0 4px 0 var(--money-dark);}
+.btn.green:active{box-shadow:0 1px 0 var(--money-dark);}
+.btn.blue{background:var(--blue);box-shadow:0 4px 0 var(--blue-dark);}
+.btn.blue:active{box-shadow:0 1px 0 var(--blue-dark);}
+.btn.small{padding:8px 14px;font-size:14px;border-radius:12px;}
+.btn.big-btn{width:100%;font-size:19px;padding:14px 20px;border-radius:18px;}
+.btn.poor{filter:grayscale(.8) opacity(.7);}
+
+/* ---------- cards ---------- */
+.card{
+  background:var(--card);border-radius:var(--radius);
+  border:2.5px solid var(--card-line);
+  box-shadow:var(--shadow);padding:16px;
+}
+.screen-head{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+.screen-head h2{margin:0;font-size:24px;font-weight:700;flex:1;}
+.back-btn{
+  width:42px;height:42px;border-radius:14px;border:2.5px solid var(--card-line);
+  background:var(--card);cursor:pointer;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 3px 0 rgba(140,90,43,.12);
+}
+.back-btn:active{transform:translateY(2px);box-shadow:none;}
+
+/* ---------- screens ---------- */
+.screen{display:none;}
+.screen.active{display:block;animation:screenIn .28s ease;}
+@keyframes screenIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* ---------- stat bars ---------- */
+.stat-row{display:flex;align-items:center;gap:10px;margin:10px 0;}
+.stat-ic{flex:0 0 26px;display:flex;justify-content:center;}
+.stat-label{flex:0 0 74px;font-weight:600;font-size:15px;}
+.bar{flex:1;height:15px;border-radius:999px;background:#F4E8CF;border:2px solid #EDDDBB;overflow:hidden;}
+.bar.big{height:22px;}
+.bar-fill{height:100%;border-radius:999px;transition:width .5s cubic-bezier(.22,1.2,.36,1);}
+.stat-val{flex:0 0 58px;text-align:right;font-weight:700;font-size:18px;position:relative;}
+.bonus{font-style:normal;font-size:12px;font-weight:700;color:var(--money);display:block;line-height:1;}
+
+/* ---------- stable ---------- */
+.portrait-card{display:flex;flex-direction:column;align-items:center;padding:20px 16px 14px;}
+.portrait-wrap{height:150px;display:flex;align-items:flex-end;}
+.idle-bob{animation:idleBob 1.7s ease-in-out infinite;}
+@keyframes idleBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.pet-info{display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap;justify-content:center;}
+.pet-name{font-size:26px;font-weight:700;}
+.berry-chip{display:inline-flex;align-items:center;gap:4px;background:#F3E3FB;border:2px solid #DCAAEF;color:#9A4DC4;font-size:12px;font-weight:600;padding:2px 10px;border-radius:999px;}
+.skill-chip{display:inline-flex;align-items:center;gap:4px;background:#EFE6FA;border:2px solid #C9B3EE;color:#7B4FB0;font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;}
+.menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.menu-btn{
+  border:2.5px solid var(--card-line);background:var(--card);border-radius:18px;
+  padding:16px 10px 14px;cursor:pointer;box-shadow:var(--shadow);
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  font-size:18px;font-weight:700;color:var(--text);
+  transition:transform .08s ease;
+}
+.menu-btn:active{transform:scale(.96);box-shadow:0 1px 0 rgba(140,90,43,.14);}
+.menu-btn .menu-ic{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:3px solid rgba(140,90,43,.12);}
+.menu-btn.feed .menu-ic{background:#FFE7CC;}
+.menu-btn.go .menu-ic{background:#DDF2E2;}
+.menu-btn.shop .menu-ic{background:#DDF0FB;}
+.menu-btn.pets .menu-ic{background:#FCE3EE;}
+.shelf-title{display:flex;align-items:center;gap:8px;font-weight:700;font-size:16px;margin-bottom:10px;}
+.shelf-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;text-align:center;}
+.shelf-item{display:flex;flex-direction:column;align-items:center;gap:2px;}
+.shelf-trophy{display:inline-flex;filter:grayscale(1);opacity:.4;}
+.shelf-trophy.won{filter:none;opacity:1;}
+.shelf-name{font-size:11px;font-weight:600;color:var(--text-soft);line-height:1.15;text-align:center;}
+.shelf-item b{font-size:15px;}
+
+/* ---------- badges & chips ---------- */
+.badge{display:inline-block;color:#fff;font-size:11px;font-weight:700;letter-spacing:.4px;padding:2px 10px;border-radius:999px;text-transform:uppercase;}
+.diff-chip{display:inline-block;color:#fff;font-size:12px;font-weight:700;padding:3px 12px;border-radius:999px;}
+.owned-chip{display:inline-flex;align-items:center;gap:5px;background:#DDF2E2;color:var(--money-dark);font-weight:700;font-size:13px;padding:5px 12px;border-radius:999px;border:2px solid #BCE3C8;}
+.badge-active{display:inline-flex;align-items:center;background:#FFE7CC;color:var(--primary-dark);font-weight:700;font-size:13px;padding:5px 12px;border-radius:999px;border:2px solid #FFD3A6;}
+
+/* ---------- feed ---------- */
+.feed-hero{display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px 16px 16px;}
+.fullness-meter{width:100%;}
+.meter-label{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;margin-bottom:6px;}
+.meter-label b{margin-left:auto;font-size:17px;}
+.meter-warn{margin-top:8px;background:#FDEBE0;border:2px solid #F5C9B2;color:#D96A3C;font-size:13px;font-weight:600;border-radius:12px;padding:6px 12px;text-align:center;}
+.food-list{display:flex;flex-direction:column;gap:10px;}
+.food-card,.gear-card,.pet-card,.tier-card{display:flex;align-items:center;gap:12px;margin-bottom:0;}
+.food-card,.gear-card{cursor:pointer;transition:transform .08s ease;}
+.food-card:active,.gear-card:active{transform:scale(.97);}
+.food-card.poor,.gear-card.poor{filter:saturate(.55);}
+.food-card.scraps-card{border-style:dashed;border-color:#BCE3C8;background:#F6FCF7;}
+.free-chip{display:inline-flex;align-items:center;gap:4px;background:#DDF2E2;border:2px solid #BCE3C8;color:var(--money-dark);font-weight:700;font-size:13px;padding:2px 10px;border-radius:999px;letter-spacing:.3px;white-space:nowrap;}
+.food-ic{flex:0 0 56px;height:56px;background:#FFF6E5;border:2.5px solid var(--card-line);border-radius:14px;display:flex;align-items:center;justify-content:center;}
+.food-info{flex:1;min-width:0;}
+.food-name{font-weight:700;font-size:16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.food-desc{font-size:13px;color:var(--text-soft);font-weight:500;margin-top:2px;line-height:1.3;}
+.cap-note{background:#FDEBE0;border:1.5px solid #F5C9B2;color:#D96A3C;font-size:10px;font-weight:700;padding:1px 8px;border-radius:999px;text-transform:uppercase;letter-spacing:.3px;}
+.price{display:inline-flex;align-items:center;gap:4px;font-weight:700;font-size:16px;color:var(--money);white-space:nowrap;}
+.price.gray{color:#B4A98F;opacity:.8;}
+.crumb{position:absolute;width:8px;height:8px;border-radius:50%;background:#E8B96A;border:2px solid #C79A45;pointer-events:none;animation:crumbFly .55s ease-out forwards;z-index:5;}
+@keyframes crumbFly{0%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(var(--dx),30px) scale(.35);opacity:0}}
+
+/* chew animation */
+.h-svg.chew .h-body-g,.h-svg.chew .h-ears{transform-box:fill-box;transform-origin:center bottom;animation:chewSquash .2s ease-in-out 4;}
+@keyframes chewSquash{0%,100%{transform:scale(1,1)}50%{transform:scale(1.05,.92)}}
+.h-svg.chew .h-mouth-open{transform-box:fill-box;transform-origin:center;animation:chewMouth .2s ease-in-out 4;}
+@keyframes chewMouth{0%,100%{transform:scale(1,.5)}50%{transform:scale(.85,1.15)}}
+
+/* ---------- shop ---------- */
+.tabs{display:flex;background:#F1E3C8;padding:4px;border-radius:999px;margin-bottom:14px;gap:4px;}
+.tab{flex:1;border:none;background:none;border-radius:999px;padding:9px 0;font-weight:700;font-size:15px;color:#A8845C;cursor:pointer;transition:background .15s,color .15s;}
+.tab.active{background:var(--card);color:var(--text);box-shadow:0 2px 6px rgba(140,90,43,.18);}
+.shop-hint{margin:0 4px 12px;font-size:13.5px;font-weight:500;color:var(--text-soft);text-align:center;}
+
+/* ---------- my hamsters ---------- */
+.pet-card{gap:14px;padding:14px;}
+.active-card{border-color:#FFD3A6;background:#FFFDF7;}
+.pet-avatar{flex:0 0 84px;height:84px;background:#FFF6E5;border:2.5px solid var(--card-line);border-radius:14px;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+.pet-mid{flex:1;min-width:0;}
+.pet-stats{display:flex;align-items:center;gap:5px;font-size:14px;font-weight:600;color:var(--text-soft);margin-top:4px;flex-wrap:wrap;}
+.pet-skill{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-top:3px;font-size:12px;font-weight:600;color:#7B4FB0;line-height:1.3;}
+.pet-skill b{color:#7B4FB0;}
+.shake{animation:sadShake .55s ease 2;}
+
+/* ---------- race select ---------- */
+.tier-card{flex-direction:column;align-items:stretch;gap:10px;margin-bottom:0;}
+.tier-card.locked{filter:grayscale(.5) opacity(.8);}
+.tier-top{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.tier-name{font-weight:700;font-size:20px;}
+.tier-nums{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;font-size:14px;font-weight:600;color:var(--text-soft);}
+.tier-nums b{color:var(--text);}
+.tier-nums .c-out{color:#D96A3C;}
+.tier-nums .free-chip{font-size:12px;}
+.tier-drain{display:inline-flex;align-items:center;gap:4px;color:#D96A3C;}
+.tier-nums .c-in{color:var(--money);}
+.tier-nums span{display:inline-flex;align-items:center;gap:4px;}
+.tier-wins{margin-left:auto;}
+.lock-note{display:flex;align-items:center;gap:8px;background:#F4EDE0;border:2px dashed #D9C9A8;border-radius:12px;padding:8px 12px;font-size:14px;font-weight:600;color:var(--text-soft);}
+
+/* ---------- race scene ---------- */
+#screen-race{position:relative;}
+.race-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+#screen-race .race-back{display:none;align-items:center;gap:5px;font-weight:700;font-size:13px;color:var(--text);background:#FFF6E5;border:2px solid #E7D5B4;border-radius:12px;padding:5px 12px;cursor:pointer;box-shadow:0 3px 0 rgba(140,90,43,.18);}
+#screen-race .race-back:active{transform:translateY(2px);box-shadow:none;}
+#screen-race.frozen .race-back{display:inline-flex;}
+.race-tier{font-weight:700;font-size:20px;}
+.race-prize{display:inline-flex;align-items:center;gap:4px;font-weight:700;font-size:15px;color:var(--text-soft);}
+.race-prize b{color:var(--money);}
+.track-card{padding:0;overflow:hidden;border-radius:var(--radius);}
+.track-card.wc .sky{background:linear-gradient(#C7A8F0,#EFE3FC);}
+.track-card.wc .sun{background:#FFB3D9;border-color:#F58BC9;}
+.track-card.wc{border-color:#C9B3EE;}
+.skill-line{display:flex;align-items:center;justify-content:center;gap:5px;margin-top:10px;font-size:12.5px;font-weight:600;color:#7B4FB0;text-align:center;flex-wrap:wrap;}
+.skill-line b{font-weight:700;}
+.sky{height:62px;background:linear-gradient(#BEE7FA,#E9F6FE);position:relative;overflow:hidden;border-bottom:3px solid #6DBB58;}
+.sun{position:absolute;right:52px;top:10px;width:34px;height:34px;border-radius:50%;background:#FFE07A;border:4px solid #FFC94D;}
+.cloud{position:absolute;width:52px;height:16px;background:#fff;border-radius:999px;top:22px;animation:cloudDrift 7s ease-in-out infinite alternate;}
+.cloud::before{content:'';position:absolute;width:20px;height:20px;background:#fff;border-radius:50%;left:8px;top:-10px;}
+.cloud::after{content:'';position:absolute;width:16px;height:16px;background:#fff;border-radius:50%;right:9px;top:-8px;}
+.cloud.c1{left:12px;}
+.cloud.c2{left:150px;animation-delay:1.6s;animation-duration:9s;}
+.cloud.c3{left:290px;animation-delay:3s;animation-duration:8s;}
+@keyframes cloudDrift{from{transform:translateX(0)}to{transform:translateX(42px)}}
+.lanes{position:relative;}
+.lane{position:relative;height:72px;border-top:3px solid rgba(105,160,80,.55);}
+.lane[data-lane="0"],.lane[data-lane="2"]{background:#7CC866;}
+.lane[data-lane="1"],.lane[data-lane="3"]{background:#74BF5E;}
+.player-lane{box-shadow:inset 0 0 0 3px rgba(255,152,56,.45);}
+.startline{position:absolute;top:0;bottom:0;left:3%;width:10px;background:conic-gradient(#8C5A2B 25%,rgba(255,246,229,.85) 0 50%,#8C5A2B 0 75%,rgba(255,246,229,.85) 0) 0 0/10px 10px;opacity:.55;z-index:2;}
+.finishline{position:absolute;top:0;bottom:0;right:0;width:18px;background:conic-gradient(#8C5A2B 25%,#FFF6E5 0 50%,#8C5A2B 0 75%,#FFF6E5 0) 0 0/18px 18px;border-left:3px solid #8C5A2B;z-index:2;}
+.ham-wrap{position:absolute;bottom:5px;left:3%;width:58px;z-index:3;}
+.ham-wrap::after{content:'';position:absolute;bottom:-1px;left:7px;right:7px;height:9px;border-radius:50%;background:rgba(90,60,20,.16);}
+.lane-chip{position:absolute;top:-19px;left:50%;transform:translateX(-50%);background:var(--bg);border:2px solid #E7D5B4;color:var(--text);font-size:10.5px;font-weight:700;padding:0 8px;border-radius:999px;white-space:nowrap;line-height:16px;}
+.player-lane .lane-chip{background:#FFE7CC;border-color:#FFC98A;}
+.h-svg.running{animation:runBob .32s ease-in-out infinite;transform-origin:50% 90%;}
+@keyframes runBob{0%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-7px) rotate(3deg)}100%{transform:translateY(0) rotate(-3deg)}}
+.dust{position:absolute;width:10px;height:10px;border-radius:50%;background:#E3D9BC;opacity:.8;z-index:2;animation:dustFade .6s ease-out forwards;}
+@keyframes dustFade{0%{opacity:.75;transform:translate(0,0) scale(.5)}100%{opacity:0;transform:translate(-20px,8px) scale(1.5)}}
+.ham-wrap.burst{filter:drop-shadow(0 0 7px rgba(79,195,247,.9));}
+.ham-wrap.winner .h-svg{animation:winnerHop .5s ease-in-out infinite;}
+@keyframes winnerHop{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-9px) scale(1.06)}}
+#screen-race.frozen .h-svg{animation-play-state:paused !important;}
+.cheer-bar{display:flex;justify-content:center;margin-top:14px;position:relative;}
+.cheer-float{position:absolute;left:50%;top:-8px;font-weight:700;color:var(--blue-dark);font-size:16px;pointer-events:none;animation:floatUp .7s ease-out forwards;white-space:nowrap;}
+.cheer-float.skill-float{top:-30px;color:#7B4FB0;font-size:14px;letter-spacing:.4px;animation:skillFloat 1.15s ease-out forwards;}
+@keyframes skillFloat{0%{transform:translate(-50%,8px) scale(.6);opacity:0}18%{transform:translate(-50%,0) scale(1);opacity:1}72%{transform:translate(-50%,0);opacity:1}100%{transform:translate(-50%,-26px);opacity:0}}
+@keyframes floatUp{from{transform:translate(-50%,0);opacity:1}to{transform:translate(-50%,-36px);opacity:0}}
+.countdown{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:20;pointer-events:none;}
+.count-num{font-size:110px;font-weight:700;color:#fff;-webkit-text-stroke:5px var(--primary);text-shadow:0 8px 0 rgba(140,90,43,.25);animation:countZoom .8s ease forwards;}
+.count-num.go{font-size:96px;-webkit-text-stroke:5px var(--money);}
+@keyframes countZoom{0%{transform:scale(.2);opacity:0}30%{transform:scale(1.25);opacity:1}55%{transform:scale(1);opacity:1}100%{transform:scale(.85);opacity:0}}
+#photoFlash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:24;}
+#photoFlash.flash{animation:flashWhite .55s ease-out;}
+@keyframes flashWhite{0%{opacity:0}18%{opacity:.8}100%{opacity:0}}
+.photo-banner{position:absolute;top:34%;left:50%;transform:translate(-50%,-50%) rotate(-4deg);z-index:26;font-size:36px;font-weight:700;color:#fff;-webkit-text-stroke:4px var(--text);text-shadow:0 5px 0 rgba(140,90,43,.3);animation:modalPop .3s ease;pointer-events:none;white-space:nowrap;}
+
+/* ---------- modal ---------- */
+#modalLayer{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:22px;}
+#modalLayer .overlay{position:absolute;inset:0;background:rgba(90,60,30,.5);}
+.modal-card{position:relative;background:var(--card);border-radius:22px;border:3px solid var(--card-line);box-shadow:0 10px 0 rgba(140,90,43,.18);padding:22px 18px;max-width:400px;width:100%;animation:modalPop .3s cubic-bezier(.2,1.4,.4,1);max-height:88dvh;overflow:auto;}
+@keyframes modalPop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
+.modal-title{font-size:24px;font-weight:700;text-align:center;margin:0 0 6px;}
+.modal-text{text-align:center;font-size:15px;font-weight:500;margin:0 0 16px;}
+.modal-btns{display:flex;gap:10px;margin-top:16px;}
+.modal-btns .btn{flex:1;}
+.results-head{font-size:34px;font-weight:700;text-align:center;letter-spacing:.5px;animation:modalPop .4s .1s backwards;}
+.results-head.r1{color:var(--money);}
+.results-head.r2{color:var(--blue-dark);}
+.results-head.r3{color:var(--primary-dark);}
+.results-head.r4{color:var(--danger);}
+.results-sub{text-align:center;font-size:14px;font-weight:600;color:var(--text-soft);margin:2px 0 14px;}
+.result-row{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:14px;margin-bottom:6px;background:#FFF9EE;border:2px solid #F4E8CF;}
+.result-row.me{background:#FFEFD9;border-color:#FFD9A8;}
+.medal{flex:0 0 42px;text-align:center;color:#fff;font-weight:700;font-size:14px;padding:5px 0;border-radius:999px;}
+.medal.m1{background:#F4B740;}
+.medal.m2{background:#A8B4C2;}
+.medal.m3{background:#D08A4E;}
+.medal.m4{background:#B9AA93;}
+.res-ham{flex:0 0 46px;display:flex;justify-content:center;}
+.res-name{flex:1;font-weight:700;font-size:16px;}
+.res-time{font-weight:600;font-size:14px;color:var(--text-soft);}
+.prize-line{display:flex;align-items:center;justify-content:center;gap:6px;font-size:26px;font-weight:700;color:var(--money);margin-top:10px;}
+.prize-line.none{font-size:16px;color:var(--text-soft);}
+.lucky-note,.berry-note{display:block;text-align:center;font-size:12px;font-weight:600;color:var(--text-soft);margin-top:4px;}
+.drain-note{display:block;text-align:center;font-size:12.5px;font-weight:600;color:#D96A3C;margin-top:6px;}
+.drain-note.hungry{color:#C74B3E;}
+.drain-note .ic{vertical-align:-2px;}
+
+/* ---------- confetti ---------- */
+#confettiLayer{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden;}
+.confetti-piece{position:absolute;top:-16px;border-radius:3px;animation:confettiFall linear forwards;}
+@keyframes confettiFall{0%{transform:translateY(0) rotate(0)}90%{opacity:1}100%{transform:translateY(105vh) rotate(720deg);opacity:.85}}
+
+/* ---------- toasts ---------- */
+#toastLayer{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:70;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;}
+.toast{background:var(--card);border:3px solid var(--primary);color:var(--text);font-weight:700;font-size:15px;padding:9px 20px;border-radius:999px;box-shadow:0 6px 14px rgba(140,90,43,.25);animation:toastPop .25s ease;max-width:88vw;text-align:center;}
+.toast.warn{border-color:var(--danger);}
+.toast.out{opacity:0;transform:translateY(-8px);transition:all .25s ease;}
+@keyframes toastPop{from{transform:translateY(-10px) scale(.9);opacity:0}to{transform:none;opacity:1}}
+
+/* ---------- hamster svg internals ---------- */
+.h-eye{fill:#43301E;}
+.h-eye-glint{fill:#fff;}
+.h-eye-line{fill:none;stroke:#43301E;stroke-width:4;stroke-linecap:round;}
+.h-brow{fill:none;stroke:#43301E;stroke-width:3.5;stroke-linecap:round;}
+.h-mouth{fill:none;stroke:#6E4A28;stroke-width:3.2;stroke-linecap:round;}
+.h-mouth-open{fill:#6E4A28;}
+.h-tongue{fill:#F0937E;}
+.h-tear{fill:#7FC7F0;}
+.h-spark{fill:#FFE28A;stroke:#E7B93C;stroke-width:1.5;}
+.h-spark.s2{opacity:.75;}
+
+/* ---------- small screens ---------- */
+@media (max-width:390px){
+  .count-num{font-size:88px;}
+  .pet-name{font-size:22px;}
+  .food-name{font-size:15px;}
+  .menu-btn{padding:12px 8px 11px;font-size:16px;}
+}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div class="logo">
+      <span id="logoPaw"></span>
+      <span class="logo-text">Max<span class="logo-accent">Hamster</span></span>
+    </div>
+    <div id="coinBalance" class="coin-pill" role="status" aria-label="Coin balance"></div>
+  </header>
+
+  <main id="screens">
+    <section id="screen-stable" class="screen"></section>
+    <section id="screen-feed" class="screen"></section>
+    <section id="screen-shop" class="screen"></section>
+    <section id="screen-hamsters" class="screen"></section>
+    <section id="screen-raceselect" class="screen"></section>
+    <section id="screen-race" class="screen"></section>
+  </main>
+
+  <footer id="footer">
+    <span id="careerLine"></span>
+    <button id="resetBtn" class="link-btn" type="button">Reset progress</button>
+  </footer>
+
+  <div id="toastLayer"></div>
+  <div id="modalLayer" class="hidden"></div>
+  <div id="confettiLayer"></div>
+</div>
+<script>
+'use strict';
+/* ============================================================
+   MaxHamster — CORE
+   Data tables, game state, localStorage persistence, SVG art.
+   ============================================================ */
+
+/* ---------- tiny utils ---------- */
+const $  = (sel, root) => (root || document).querySelector(sel);
+const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+function el(tag, cls, html) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (html !== undefined) n.innerHTML = html;
+  return n;
+}
+const fmt   = n => Math.floor(n).toLocaleString('en-US');
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rand  = (a, b) => a + Math.random() * (b - a);
+const pick  = arr => arr[Math.floor(Math.random() * arr.length)];
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function median(arr) {
+  const s = arr.slice().sort((a, b) => a - b);
+  const m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+
+/* ---------- game data (exact economy from the design sheet) ---------- */
+const FOOD_CAP_SPEED = 20;   // permanent food speed bonus cap
+const FOOD_CAP_STAM  = 10;   // permanent food stamina bonus cap
+
+const FOODS = [
+  { id: 'seed',    name: 'Sunflower Seed', price: 5,  fullness: 10, desc: '+10 Fullness' },
+  { id: 'carrot',  name: 'Carrot',         price: 12, fullness: 25, sp: 1, desc: '+25 Fullness, +1 Speed' },
+  { id: 'broccoli',name: 'Broccoli',       price: 20, fullness: 20, st: 2, desc: '+20 Fullness, +2 Stamina' },
+  { id: 'pellet',  name: 'Protein Pellet', price: 35, fullness: 30, sp: 4, st: 2, desc: '+30 Fullness, +4 Speed and +2 Stamina' },
+  { id: 'corn',    name: 'Golden Corn',    price: 60, fullness: 40, sp: 6, desc: '+40 Fullness, +6 Speed' },
+  { id: 'berry',   name: 'Super Berry',    price: 90, fullness: 50, berry: true, desc: '+50 Fullness, +20% Speed boost for the next race only' },
+];
+
+/* Free emergency snack — shown in the Feed screen ONLY while you cannot afford
+   the cheapest food, so a broke + hungry player can always get back into a
+   race instead of wiping their save just to earn coins again. */
+const SCRAPS = { id: 'scraps', name: 'Kitchen Scraps', price: 0, fullness: 10,
+  desc: '+10 Fullness — free forage when your pockets are empty!' };
+
+const GEAR = [
+  { id: 'wheel',    name: 'Running Wheel',  price: 150, sp: 5,          desc: '+5 Speed (trained at home)' },
+  { id: 'sneakers', name: 'Tiny Sneakers',  price: 220, sp: 6,          desc: '+6 Speed' },
+  { id: 'cap',      name: 'Lucky Cap',      price: 180, prizeMult: 1.10, desc: '+10% prize money' },
+  { id: 'band',     name: 'Energy Band',    price: 260, st: 6,          desc: '+6 Stamina' },
+];
+
+const RARITY = {
+  common:    { label: 'Common',    color: '#B9AA93', rank: 0 },
+  rare:      { label: 'Rare',      color: '#4FC3F7', rank: 1 },
+  epic:      { label: 'Epic',      color: '#A367E8', rank: 2 },
+  legendary: { label: 'Legendary', color: '#F4B740', rank: 3 },
+};
+
+const HAMSTERS = [
+  { id: 'max',   name: 'Max',   rarity: 'common',    price: 0,    speed: 10, stamina: 10,
+    colors: { fur: '#B98A56', line: '#8C5A2B', belly: '#EFD6AE', inner: '#F2B49B', cheek: '#F0A98E' } },
+  { id: 'peanut',name: 'Peanut',rarity: 'common',    price: 200,  speed: 12, stamina: 12,
+    colors: { fur: '#F0DBA4', line: '#B78E4E', belly: '#FAF0CE', inner: '#F7C9A8', cheek: '#F3B48C' } },
+  { id: 'coco',  name: 'Coco',  rarity: 'common',    price: 350,  speed: 14, stamina: 11,
+    colors: { fur: '#D2A26B', line: '#9A6B3A', belly: '#F2E0C0', inner: '#F5C9A8', cheek: '#F0AC8C' } },
+  { id: 'snowy', name: 'Snowy', rarity: 'rare',      price: 500,  speed: 15, stamina: 14,
+    colors: { fur: '#F8F8F6', line: '#B9C1CC', belly: '#FFFFFF', inner: '#FBC8C8', cheek: '#F8B7B7' } },
+  { id: 'mochi', name: 'Mochi', rarity: 'rare',      price: 800,  speed: 14, stamina: 17,
+    colors: { fur: '#F7DCD9', line: '#D4938C', belly: '#FFF0EC', inner: '#F9C9C4', cheek: '#F5B0A8' } },
+  { id: 'blaze', name: 'Blaze', rarity: 'epic',      price: 900,  speed: 18, stamina: 17, skill: 'rocketstart',
+    colors: { fur: '#F58B3C', line: '#BC5F17', belly: '#FFD8A8', inner: '#FFCE9E', cheek: '#FFAD80' } },
+  { id: 'pickles',name: 'Pickles',rarity: 'epic',    price: 1150, speed: 19, stamina: 15, skill: 'slipstream',
+    colors: { fur: '#B9CC8E', line: '#7E9453', belly: '#EAF2D6', inner: '#CBDDA8', cheek: '#E8B48C' } },
+  { id: 'nova',  name: 'Nova',  rarity: 'epic',      price: 1400, speed: 16, stamina: 21, skill: 'irongut',
+    colors: { fur: '#9B7BD4', line: '#6B4FA0', belly: '#E3D6F5', inner: '#C9B3EE', cheek: '#E8A9C9' } },
+  { id: 'turbo', name: 'Turbo', rarity: 'legendary', price: 1500, speed: 22, stamina: 20, skill: 'turbocharge',
+    colors: { fur: '#F6C445', line: '#C08A1D', belly: '#FFE9A6', inner: '#FFE1A0', cheek: '#FFB35C' } },
+  { id: 'thunder',name: 'Thunder',rarity: 'legendary', price: 3200, speed: 23, stamina: 22, skill: 'finalsprint',
+    colors: { fur: '#8FA6C9', line: '#5C7396', belly: '#DCE6F2', inner: '#C9D8EA', cheek: '#F0A98E' } },
+];
+
+/* Unique race skills — every Epic and Legendary hamster has exactly one. */
+const SKILLS = {
+  rocketstart: {
+    name: 'Rocket Start', cue: 'ROCKET START!',
+    desc: '+20% Speed during the first 15% of the race',
+    at: r => r.progress > 1 },
+  slipstream: {
+    name: 'Slipstream', cue: 'SLIPSTREAM!',
+    desc: 'Up to +22% extra Speed while trailing the leader',
+    at: (r, maxP) => maxP - r.progress > 8 },
+  irongut: {
+    name: 'Iron Gut',
+    desc: 'Burns 50% less Fullness after every race' },
+  turbocharge: {
+    name: 'Turbo Charge', cue: 'TURBO CHARGE!',
+    desc: '+12% Speed for the rest of the race after halfway',
+    at: r => r.progress >= 50 },
+  finalsprint: {
+    name: 'Final Sprint', cue: 'FINAL SPRINT!',
+    desc: 'No late-race fade and +10% Speed in the final quarter',
+    at: r => r.progress > 75 },
+};
+
+const TIERS = [
+  { id: 'beginner',  name: 'Beginner Cup', fee: 0,   prize: 30,  diff: 'Easy',      diffColor: '#58B368',
+    rivals: [6.8, 9.0],  rivalStam: [6, 10],  drain: [10, 15] },
+  { id: 'city',      name: 'City League',  fee: 25,  prize: 80,  diff: 'Medium',    diffColor: '#4FC3F7',
+    rivals: [11.5, 14.0], rivalStam: [10, 14], drain: [15, 20] },
+  { id: 'champion',  name: 'Champion Cup', fee: 50,  prize: 180, diff: 'Hard',      diffColor: '#FF9838',
+    rivals: [16.0, 19.0], rivalStam: [14, 18], drain: [20, 25] },
+  { id: 'grandprix', name: 'Grand Prix',    fee: 100, prize: 400,  diff: 'Very fast', diffColor: '#F06242',
+    rivals: [22.0, 26.0], rivalStam: [18, 23], drain: [25, 32], lock: 'rare', lockText: 'Requires a Rare hamster' },
+  { id: 'worldcup',  name: 'World Cup',     fee: 200, prize: 1000, diff: 'Extreme',    diffColor: '#A367E8',
+    rivals: [30.0, 35.0], rivalStam: [21, 26], drain: [35, 45], lock: 'epic', lockText: 'Requires an Epic hamster' },
+];
+
+const RIVAL_NAMES = ['Biscuit', 'Ziggy', 'Boba', 'Pebbles', 'Nutmeg', 'Waffles', 'Clover'];
+const RIVAL_COLORS = [
+  { fur: '#C7CBD6', line: '#8B93A3', belly: '#E9ECF2', inner: '#F3C9C9', cheek: '#F0A9A9' },
+  { fur: '#D9B380', line: '#A5793F', belly: '#F2E0BE', inner: '#F7CBA8', cheek: '#F0AC8C' },
+  { fur: '#B3A18C', line: '#7E6E57', belly: '#E3D7C3', inner: '#EFC9B4', cheek: '#E8A791' },
+  { fur: '#9C7B5F', line: '#6E5138', belly: '#CBB096', inner: '#E0A98E', cheek: '#D89277' },
+  { fur: '#E3C088', line: '#AD8552', belly: '#F5E7C6', inner: '#F9CFA8', cheek: '#F5B490' },
+  { fur: '#A9B7C9', line: '#7186A0', belly: '#DCE6EF', inner: '#F0CFC9', cheek: '#E9A8A8' },
+];
+
+/* ---------- state + persistence ---------- */
+const SAVE_KEY = 'maxhamster.save.v1';
+
+function defaultState() {
+  return {
+    coins: 100,
+    activeId: 'max',
+    owned: { max: true },
+    hs: { max: { foodSpeed: 0, foodStamina: 0, fullness: 80 } },
+    gear: {},
+    berryBoost: false,
+    wins: { beginner: 0, city: 0, champion: 0, grandprix: 0, worldcup: 0 },
+    totalRaces: 0,
+    totalWins: 0,
+    lastSeen: Date.now(),
+  };
+}
+
+let S = defaultState();
+
+function save() {
+  S.lastSeen = Date.now();
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { /* storage unavailable */ }
+}
+
+function load() {
+  let d = null;
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) d = JSON.parse(raw);
+  } catch (e) { d = null; }
+  if (!d) { S = defaultState(); return; }
+  S = Object.assign(defaultState(), d);
+  S.hs = d.hs || {};
+  S.gear = d.gear || {};
+  S.wins = Object.assign({ beginner: 0, city: 0, champion: 0, grandprix: 0, worldcup: 0 }, d.wins || {});
+  if (!S.owned || !S.owned[S.activeId]) S.activeId = Object.keys(S.owned || {})[0] || 'max';
+  if (!S.hs[S.activeId]) S.hs[S.activeId] = { foodSpeed: 0, foodStamina: 0, fullness: 80 };
+  // Fullness no longer decays over time (online or offline) — it only drops
+  // after finishing a race, so returning players find their hamster as they left him.
+  save();
+}
+
+/* ---------- derived helpers ---------- */
+function activeDef() { return HAMSTERS.find(h => h.id === S.activeId) || HAMSTERS[0]; }
+function activeSt()  { return S.hs[S.activeId]; }
+function gearBonus() {
+  const g = S.gear;
+  return {
+    speed: (g.wheel ? 5 : 0) + (g.sneakers ? 6 : 0),
+    stamina: g.band ? 6 : 0,
+    prizeMult: g.cap ? 1.10 : 1,
+  };
+}
+function effStats(def) {
+  const st = S.hs[def.id] || { foodSpeed: 0, foodStamina: 0 };
+  const gb = gearBonus();
+  return {
+    speed: def.speed + st.foodSpeed + gb.speed,
+    stamina: def.stamina + st.foodStamina + gb.stamina,
+  };
+}
+function meetsLock(t) {
+  if (!t.lock) return true;
+  const need = t.lock === 'epic' ? 2 : 1;
+  return HAMSTERS.some(h => S.owned[h.id] && RARITY[h.rarity].rank >= need);
+}
+function rarityBadge(r) {
+  return '<span class="badge rarity-' + r + '" style="background:' + RARITY[r].color + '">' + RARITY[r].label + '</span>';
+}
+function fullFace(f) { return f >= 70 ? 'happy' : (f < 30 ? 'sad' : 'normal'); }
+
+/* ============================================================
+   SVG ART — every graphic is inline SVG (no internet images)
+   ============================================================ */
+
+const ICONS = {
+  coin: '<circle cx="24" cy="24" r="20" fill="#F4B740" stroke="#C78A1F" stroke-width="4"/><circle cx="24" cy="24" r="13.5" fill="#FFD766"/><g fill="#C78A1F"><circle cx="19.5" cy="21.5" r="2.6"/><circle cx="28.5" cy="21.5" r="2.6"/><circle cx="24" cy="18.5" r="2.6"/><ellipse cx="24" cy="28" rx="5.5" ry="4.2"/></g>',
+  bolt: '<path d="M27 4 L11 27 L21 27 L18 44 L37 19 L26 19 Z" fill="#4FC3F7" stroke="#2FA0CF" stroke-width="3" stroke-linejoin="round"/>',
+  battery: '<rect x="6" y="14" width="30" height="20" rx="6" fill="#58B368" stroke="#418A4F" stroke-width="3.5"/><rect x="37" y="20" width="5" height="8" rx="2.5" fill="#418A4F"/><path d="M23 18 L15 28 H21 L19 35 L28 24 H22 Z" fill="#FFFFFF"/>',
+  bowl: '<path d="M8 22 H40 C40 33 33 41 24 41 C15 41 8 33 8 22 Z" fill="#F58B3C" stroke="#C05F1E" stroke-width="3.5"/><rect x="5.5" y="17.5" width="37" height="6.5" rx="3.2" fill="#FFD766" stroke="#C05F1E" stroke-width="3"/><circle cx="17" cy="12" r="3.2" fill="#B3813F"/><circle cx="27" cy="10.5" r="3.2" fill="#B3813F"/><circle cx="23" cy="5.5" r="2.6" fill="#B3813F"/>',
+  trophy: '<path d="M13 8 H35 V19 A11 11 0 0 1 13 19 Z" fill="#F4B740" stroke="#C78A1F" stroke-width="3.5" stroke-linejoin="round"/><path d="M13 11 H6 C6 19 9 22 14 22" fill="none" stroke="#C78A1F" stroke-width="3.5"/><path d="M35 11 H42 C42 19 39 22 34 22" fill="none" stroke="#C78A1F" stroke-width="3.5"/><rect x="21" y="30" width="6" height="6" fill="#C78A1F"/><rect x="13" y="36" width="22" height="6" rx="3" fill="#C78A1F"/><polygon points="24,11 25.5,14.5 29,15 26.5,17.5 27.2,21 24,19.3 20.8,21 21.5,17.5 19,15 22.5,14.5" fill="#FFF3D6"/>',
+  lock: '<rect x="12" y="21" width="24" height="19" rx="6" fill="#C9B18B" stroke="#8C5A2B" stroke-width="3.5"/><path d="M16 21 V16 a8 8 0 0 1 16 0 v5" fill="none" stroke="#8C5A2B" stroke-width="4"/><circle cx="24" cy="29" r="3.2" fill="#6E5138"/><rect x="22.6" y="29" width="2.8" height="6" rx="1.4" fill="#6E5138"/>',
+  megaphone: '<path d="M8 20 L28 10 V30 Z" fill="#FFFFFF" stroke="#2FA0CF" stroke-width="3.5" stroke-linejoin="round"/><rect x="26" y="27" width="6" height="10" rx="3" fill="#2FA0CF"/><path d="M34 14 a10 10 0 0 1 0 12" fill="none" stroke="#4FC3F7" stroke-width="3.5" stroke-linecap="round"/><path d="M39 10 a15 15 0 0 1 0 20" fill="none" stroke="#4FC3F7" stroke-width="3.5" stroke-linecap="round"/>',
+  paw: '<ellipse cx="24" cy="30" rx="9" ry="7.5" fill="#FF9838"/><circle cx="13" cy="22" r="4.5" fill="#FF9838"/><circle cx="35" cy="22" r="4.5" fill="#FF9838"/><circle cx="19" cy="14" r="4.2" fill="#FF9838"/><circle cx="29" cy="14" r="4.2" fill="#FF9838"/>',
+  flag: '<rect x="10" y="6" width="4" height="38" rx="2" fill="#8C5A2B"/><path d="M14 9 L38 14 L14 21 Z" fill="#FF9838" stroke="#D97B1E" stroke-width="3" stroke-linejoin="round"/>',
+  bag: '<path d="M12 16 H36 L39 42 H9 Z" fill="#4FC3F7" stroke="#2FA0CF" stroke-width="3.5" stroke-linejoin="round"/><path d="M17 16 V13 a7 7 0 0 1 14 0 v3" fill="none" stroke="#2FA0CF" stroke-width="3.5"/><path d="M19 24 h10 M19 30 h10" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>',
+  back: '<path d="M30 8 L14 24 L30 40" fill="none" stroke="#8C5A2B" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>',
+  check: '<path d="M9 25 L20 36 L39 13" fill="none" stroke="#58B368" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>',
+  star: '<path d="M24 4 l5.6 12 13 1.6 -9.5 9 2.5 12.8 -11.6-6.4 -11.6 6.4 2.5-12.8 -9.5-9 13-1.6 Z" fill="#F4B740" stroke="#C78A1F" stroke-width="2.5" stroke-linejoin="round"/>',
+};
+
+const FOOD_ICONS = {
+  seed: '<path d="M24 8 C33 13 35 25 28 34 C25 38.5 20 38 18 33 C12 24 15 13 24 8 Z" fill="#D9C49E" stroke="#9A8260" stroke-width="3.5" stroke-linejoin="round"/><path d="M24 12 V34" stroke="#9A8260" stroke-width="2.4" opacity=".55"/>',
+  carrot: '<ellipse cx="15" cy="11" rx="5" ry="8" transform="rotate(-28 15 11)" fill="#58B368" stroke="#418A4F" stroke-width="3"/><ellipse cx="30" cy="9" rx="5" ry="8" transform="rotate(22 30 9)" fill="#58B368" stroke="#418A4F" stroke-width="3"/><path d="M16 17 H32 L24 42 Z" fill="#F58B3C" stroke="#C05F1E" stroke-width="3.5" stroke-linejoin="round"/>',
+  broccoli: '<path d="M20 26 L19 36 Q19 40 24 40 Q29 40 29 36 L28 26 Z" fill="#CDE8B5" stroke="#8FBF77" stroke-width="3" stroke-linejoin="round"/><circle cx="16" cy="19" r="7.5" fill="#58B368" stroke="#418A4F" stroke-width="3"/><circle cx="32" cy="19" r="7.5" fill="#58B368" stroke="#418A4F" stroke-width="3"/><circle cx="24" cy="12" r="8.5" fill="#69C67A" stroke="#418A4F" stroke-width="3"/>',
+  pellet: '<circle cx="24" cy="25" r="14" fill="#B3813F" stroke="#7C5426" stroke-width="3.5"/><path d="M15 18 A12 12 0 0 1 24 12" fill="none" stroke="#E4C98F" stroke-width="3.5" stroke-linecap="round"/><circle cx="21" cy="27" r="2.2" fill="#8A6132"/><circle cx="28" cy="30" r="2.2" fill="#8A6132"/><circle cx="27" cy="22" r="2.2" fill="#8A6132"/>',
+  corn: '<path d="M13 30 Q4 38 10 43 Q16 40 17 33" fill="#58B368" stroke="#418A4F" stroke-width="3" stroke-linejoin="round"/><path d="M35 30 Q44 38 38 43 Q32 40 31 33" fill="#58B368" stroke="#418A4F" stroke-width="3" stroke-linejoin="round"/><ellipse cx="24" cy="23" rx="10.5" ry="16" fill="#FFD766" stroke="#D9A72E" stroke-width="3.5"/><path d="M17 14 Q24 11 31 14 M15 22 H33 M16 30 Q24 33 32 30" fill="none" stroke="#E9B93C" stroke-width="2.4"/>',
+  berry: '<path d="M24 13 Q21 5 13 5 Q15 12 23 14" fill="#58B368" stroke="#418A4F" stroke-width="3" stroke-linejoin="round"/><circle cx="24" cy="28" r="14" fill="#B36AE0" stroke="#8A3FC0" stroke-width="3.5"/><ellipse cx="19" cy="23" rx="4" ry="5.5" transform="rotate(-24 19 23)" fill="#D9A8F5"/><path d="M38 10 l1.4 3 3 1.4 -3 1.4 -1.4 3 -1.4-3 -3-1.4 3-1.4 Z" fill="#FFD766" stroke="#D9A72E" stroke-width="1.5"/><path d="M9 17 l1 2.2 2.2 1 -2.2 1 -1 2.2 -1-2.2 -2.2-1 2.2-1 Z" fill="#FFD766" stroke="#D9A72E" stroke-width="1.5"/>',
+  scraps: '<path d="M11 32 Q24 24 37 32 L34 40 Q24 44 14 40 Z" fill="#EFD6AE" stroke="#C9B18B" stroke-width="3" stroke-linejoin="round"/><circle cx="18" cy="27" r="4.2" fill="#B3813F" stroke="#7C5426" stroke-width="2.5"/><circle cx="27" cy="22.5" r="5" fill="#D9C49E" stroke="#9A8260" stroke-width="2.5"/><circle cx="33.5" cy="28.5" r="3.6" fill="#B3813F" stroke="#7C5426" stroke-width="2.5"/><path d="M31 15 q7 -3 5 5" fill="none" stroke="#58B368" stroke-width="3.5" stroke-linecap="round"/>',
+};
+
+const GEAR_ICONS = {
+  wheel: '<circle cx="24" cy="21" r="15" fill="none" stroke="#8C5A2B" stroke-width="4"/><path d="M24 6 V36 M9 21 H39 M13.5 10.5 L34.5 31.5 M13.5 31.5 L34.5 10.5" stroke="#B98A56" stroke-width="3"/><circle cx="24" cy="21" r="4.5" fill="#FF9838" stroke="#D97B1E" stroke-width="3"/><path d="M14 44 H34" stroke="#8C5A2B" stroke-width="4" stroke-linecap="round"/><path d="M24 36 V42" stroke="#8C5A2B" stroke-width="4"/>',
+  sneakers: '<path d="M8 30 Q8 16 19 16 Q25 16 27 22 L29 27 Q35 24 39 27 Q43 29 42 32 L42 34 H8 Z" fill="#4FC3F7" stroke="#2FA0CF" stroke-width="3.5" stroke-linejoin="round"/><rect x="6" y="33" width="37" height="7" rx="3.5" fill="#FFFFFF" stroke="#8C5A2B" stroke-width="3"/><path d="M16 21 l5 3 M23 18.5 l5 3" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>',
+  cap: '<path d="M11 27 Q11 7 24 7 Q37 7 37 27 Z" fill="#58B368" stroke="#418A4F" stroke-width="3.5" stroke-linejoin="round"/><rect x="30" y="23" width="15" height="7" rx="3.5" transform="rotate(-10 37 26)" fill="#418A4F"/><path d="M24 12 l1.5 3 3 .8 -2.4 2 .6 3 -2.7-1.5 -2.7 1.5 .6-3 -2.4-2 3-.8 Z" fill="#FFFFFF"/>',
+  band: '<rect x="13" y="8" width="22" height="32" rx="11" fill="#4FC3F7" stroke="#2FA0CF" stroke-width="3.5"/><path d="M18 16 H30 M18 32 H30" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity=".7"/><path d="M26 18 L20 26 H24.5 L22 32 L29 23 H24.5 Z" fill="#FFFFFF"/>',
+};
+
+function icon(name, size) {
+  const s = size || 20;
+  return '<svg class="ic" width="' + s + '" height="' + s + '" viewBox="0 0 48 48" aria-hidden="true">' + (ICONS[name] || ICONS.star) + '</svg>';
+}
+function foodIcon(id, size) {
+  const s = size || 40;
+  return '<svg class="ic" width="' + s + '" height="' + s + '" viewBox="0 0 48 48" aria-hidden="true">' + FOOD_ICONS[id] + '</svg>';
+}
+function gearIcon(id, size) {
+  const s = size || 40;
+  return '<svg class="ic" width="' + s + '" height="' + s + '" viewBox="0 0 48 48" aria-hidden="true">' + GEAR_ICONS[id] + '</svg>';
+}
+
+/* ---------- the hamster itself: a cute flat-vector SVG ---------- */
+function hamsterSVG(h, o) {
+  o = o || {};
+  const size = o.size || 120;
+  const face = o.face || 'normal';
+  const C = h.colors || h;
+  const isLegendary = h.rarity === 'legendary';
+  const eyeY = 61, lx = 56, rx = 84;
+
+  let eyes = '', mouth = '', extra = '';
+  if (face === 'happy' || face === 'chew') {
+    eyes = '<path class="h-eye-line" d="M' + (lx - 7) + ' ' + eyeY + ' Q' + lx + ' ' + (eyeY - 8) + ' ' + (lx + 7) + ' ' + eyeY + '"/>'
+         + '<path class="h-eye-line" d="M' + (rx - 7) + ' ' + eyeY + ' Q' + rx + ' ' + (eyeY - 8) + ' ' + (rx + 7) + ' ' + eyeY + '"/>';
+  } else if (face === 'sad') {
+    eyes = '<circle class="h-eye" cx="' + lx + '" cy="' + eyeY + '" r="5.2"/><circle class="h-eye" cx="' + rx + '" cy="' + eyeY + '" r="5.2"/>'
+         + '<circle class="h-eye-glint" cx="' + (lx - 1.6) + '" cy="' + (eyeY - 1.8) + '" r="1.8"/><circle class="h-eye-glint" cx="' + (rx - 1.6) + '" cy="' + (eyeY - 1.8) + '" r="1.8"/>'
+         + '<path class="h-brow" d="M' + (lx - 9) + ' ' + (eyeY - 12) + ' l12 5"/><path class="h-brow" d="M' + (rx + 9) + ' ' + (eyeY - 12) + ' l-12 5"/>';
+    extra = '<path class="h-tear" d="M' + (rx + 5) + ' ' + (eyeY + 9) + ' q4 6 0 9 q-4 -3 0 -9"/>';
+  } else if (face === 'run') {
+    eyes = '<ellipse class="h-eye" cx="' + lx + '" cy="' + eyeY + '" rx="6" ry="3.4"/><ellipse class="h-eye" cx="' + rx + '" cy="' + eyeY + '" rx="6" ry="3.4"/>'
+         + '<path class="h-brow" d="M' + (lx - 9) + ' ' + (eyeY - 9) + ' l11 -3"/><path class="h-brow" d="M' + (rx + 9) + ' ' + (eyeY - 9) + ' l-11 -3"/>';
+  } else {
+    eyes = '<circle class="h-eye" cx="' + lx + '" cy="' + eyeY + '" r="5.2"/><circle class="h-eye" cx="' + rx + '" cy="' + eyeY + '" r="5.2"/>'
+         + '<circle class="h-eye-glint" cx="' + (lx - 1.6) + '" cy="' + (eyeY - 1.8) + '" r="1.8"/><circle class="h-eye-glint" cx="' + (rx - 1.6) + '" cy="' + (eyeY - 1.8) + '" r="1.8"/>';
+  }
+
+  if (face === 'happy') {
+    mouth = '<path class="h-mouth" d="M60 73 Q70 87 80 73 Z"/><ellipse class="h-tongue" cx="70" cy="78" rx="5" ry="3"/>';
+  } else if (face === 'chew') {
+    mouth = '<ellipse class="h-mouth-open" cx="70" cy="76" rx="8" ry="7"/><ellipse class="h-tongue" cx="70" cy="80" rx="4.5" ry="2.6"/>';
+  } else if (face === 'sad') {
+    mouth = '<path class="h-mouth" d="M62 80 Q70 73 78 80"/>';
+  } else if (face === 'run') {
+    mouth = '<path class="h-mouth" d="M63 75 Q70 80 78 74"/>';
+  } else {
+    mouth = '<path class="h-mouth" d="M61 74 Q65.5 80 70 76 Q74.5 80 79 74"/>';
+  }
+
+  const sparkles = isLegendary
+    ? '<path class="h-spark" d="M112 30 l2 5 5 2 -5 2 -2 5 -2-5 -5-2 5-2 Z"/><path class="h-spark s2" d="M30 52 l1.5 3.5 3.5 1.5 -3.5 1.5 -1.5 3.5 -1.5-3.5 -3.5-1.5 3.5-1.5 Z"/>'
+    : '';
+
+  return '<svg class="h-svg ' + (o.cls || '') + '" width="' + size + '" height="' + Math.round(size * 0.94) + '" viewBox="0 0 140 132" aria-hidden="true">'
+    + '<g class="h-ears">'
+    + '<circle cx="40" cy="24" r="15" fill="' + C.fur + '" stroke="' + C.line + '" stroke-width="4"/>'
+    + '<circle cx="40" cy="26" r="6.5" fill="' + C.inner + '"/>'
+    + '<circle cx="100" cy="24" r="15" fill="' + C.fur + '" stroke="' + C.line + '" stroke-width="4"/>'
+    + '<circle cx="100" cy="26" r="6.5" fill="' + C.inner + '"/>'
+    + '</g>'
+    + '<g class="h-body-g">'
+    + '<ellipse cx="70" cy="74" rx="47" ry="46" fill="' + C.fur + '" stroke="' + C.line + '" stroke-width="4"/>'
+    + '<ellipse cx="70" cy="92" rx="27" ry="21" fill="' + C.belly + '"/>'
+    + '</g>'
+    + '<g class="h-face">'
+    + '<ellipse cx="44" cy="80" rx="9" ry="6" fill="' + C.cheek + '" opacity=".85"/>'
+    + '<ellipse cx="96" cy="80" rx="9" ry="6" fill="' + C.cheek + '" opacity=".85"/>'
+    + eyes
+    + '<ellipse cx="70" cy="68" rx="3.6" ry="2.7" fill="#E88F7C"/>'
+    + mouth + extra
+    + '</g>'
+    + '<g class="h-paws">'
+    + '<ellipse cx="52" cy="118" rx="11" ry="7" fill="' + C.fur + '" stroke="' + C.line + '" stroke-width="3.5"/>'
+    + '<ellipse cx="88" cy="118" rx="11" ry="7" fill="' + C.fur + '" stroke="' + C.line + '" stroke-width="3.5"/>'
+    + '</g>'
+    + sparkles
+    + '</svg>';
+}
+
+'use strict';
+/* ============================================================
+   MaxHamster — UI
+   CoinBalance, Toasts, screen router, Stable, Feed, My Hamsters,
+   confirm dialog.
+   ============================================================ */
+
+/* ---------- CoinBalance (always visible, top-right) ---------- */
+let lastCoins = null;
+function renderCoins() {
+  const c = $('#coinBalance');
+  if (!c) return;
+  if (lastCoins !== null && lastCoins !== S.coins) {
+    c.classList.remove('bump');
+    void c.offsetWidth;
+    c.classList.add('bump');
+  }
+  c.innerHTML = icon('coin', 22) + '<b>' + fmt(S.coins) + '</b>';
+  lastCoins = S.coins;
+}
+
+/* ---------- Toasts ---------- */
+function toast(msg, warn) {
+  const layer = $('#toastLayer');
+  const t = el('div', 'toast' + (warn ? ' warn' : ''), msg);
+  layer.appendChild(t);
+  while (layer.children.length > 3) layer.firstChild.remove();
+  setTimeout(() => {
+    t.classList.add('out');
+    setTimeout(() => t.remove(), 300);
+  }, 2100);
+}
+
+/* ---------- career footer line ---------- */
+function renderFooter() {
+  $('#careerLine').textContent = 'Career: ' + S.totalRaces + (S.totalRaces === 1 ? ' race' : ' races')
+    + ' · ' + S.totalWins + (S.totalWins === 1 ? ' win' : ' wins');
+}
+
+/* ---------- screen router ---------- */
+let currentScreen = 'stable';
+const RENDERERS = {
+  stable: renderStable,
+  feed: renderFeed,
+  shop: renderShop,
+  hamsters: renderHamsters,
+  raceselect: renderRaceSelect,
+};
+function showScreen(id) {
+  currentScreen = id;
+  $$('.screen').forEach(sec => sec.classList.remove('active'));
+  $('#screen-' + id).classList.add('active');
+  if (RENDERERS[id]) RENDERERS[id]();
+  renderFooter();
+  window.scrollTo(0, 0);
+}
+
+function screenHeader(title, backTo) {
+  return '<div class="screen-head"><button class="back-btn" type="button" data-back="' + backTo + '" aria-label="Back">' + icon('back', 22) + '</button><h2>' + title + '</h2></div>';
+}
+
+/* ---------- shared stat bar ---------- */
+function statBar(icName, label, val, max, base, color) {
+  const bonus = base != null ? val - base : 0;
+  const pct = clamp((val / max) * 100, 0, 100);
+  return '<div class="stat-row">'
+    + '<span class="stat-ic">' + icon(icName, 26) + '</span>'
+    + '<span class="stat-label">' + label + '</span>'
+    + '<div class="bar"><div class="bar-fill" style="width:' + pct + '%;background:' + color + '"></div></div>'
+    + '<b class="stat-val">' + Math.round(val) + (bonus > 0 ? '<i class="bonus">+' + Math.round(bonus) + '</i>' : '') + '</b>'
+    + '</div>';
+}
+
+/* ============================================================
+   STABLE (home)
+   ============================================================ */
+function renderStable() {
+  const h = activeDef();
+  const st = effStats(h);
+  const full = S.hs[h.id].fullness;
+  const sec = $('#screen-stable');
+
+  sec.innerHTML = ''
+    + '<div class="card portrait-card">'
+    +   '<div class="portrait-wrap">' + hamsterSVG(h, { size: 150, face: fullFace(full), cls: 'idle-bob' }) + '</div>'
+    +   '<div class="pet-info">'
+    +     '<span class="pet-name">' + h.name + '</span>'
+    +     rarityBadge(h.rarity)
+    +     (h.skill ? '<span class="skill-chip">' + icon('bolt', 14) + SKILLS[h.skill].name + '</span>' : '')
+    +     (S.berryBoost ? '<span class="berry-chip">' + foodIcon('berry', 14) + ' Berry boost ready!</span>' : '')
+    +   '</div>'
+    + '</div>'
+    + '<div class="card">'
+    +   statBar('bolt', 'Speed', st.speed, 50, h.speed, '#4FC3F7')
+    +   statBar('battery', 'Stamina', st.stamina, 34, h.stamina, '#58B368')
+    +   statBar('bowl', 'Fullness', full, 100, null, '#FF9838')
+    + '</div>'
+    + '<div class="menu-grid">'
+    +   '<button class="menu-btn feed" type="button" data-nav="feed"><span class="menu-ic">' + icon('bowl', 30) + '</span>Feed</button>'
+    +   '<button class="menu-btn go" type="button" data-nav="raceselect"><span class="menu-ic">' + icon('flag', 30) + '</span>Race</button>'
+    +   '<button class="menu-btn shop" type="button" data-nav="shop"><span class="menu-ic">' + icon('bag', 30) + '</span>Shop</button>'
+    +   '<button class="menu-btn pets" type="button" data-nav="hamsters"><span class="menu-ic">' + icon('paw', 30) + '</span>My Hamsters</button>'
+    + '</div>'
+    + '<div class="card shelf">'
+    +   '<div class="shelf-title">' + icon('trophy', 24) + 'Trophy shelf</div>'
+    +   '<div class="shelf-grid">'
+    +     TIERS.map(t =>
+          '<div class="shelf-item">'
+          + '<span class="shelf-trophy' + (S.wins[t.id] > 0 ? ' won' : '') + '">' + icon('trophy', 30) + '</span>'
+          + '<span class="shelf-name">' + t.name.replace(' Cup', '').replace('Grand Prix', 'Grand Prix') + '</span>'
+          + '<b>' + S.wins[t.id] + '</b></div>'
+        ).join('')
+    +   '</div>'
+    + '</div>';
+}
+
+/* ============================================================
+   FEED
+   ============================================================ */
+let feedBusy = false;
+
+function renderFeed() {
+  const h = activeDef();
+  const full = S.hs[h.id].fullness;
+  const sec = $('#screen-feed');
+
+  sec.innerHTML = screenHeader('Feed ' + h.name, 'stable')
+    + '<div class="card feed-hero">'
+    +   '<div id="feedPortrait" style="position:relative">' + hamsterSVG(h, { size: 132, face: fullFace(full) }) + '</div>'
+    +   '<div class="fullness-meter">'
+    +     '<div class="meter-label">' + icon('bowl', 20) + 'Fullness<b>' + Math.round(full) + '/100</b></div>'
+    +     '<div class="bar big"><div class="bar-fill" style="width:' + full + '%;background:#FF9838"></div></div>'
+    +     (full < 20 ? '<div class="meter-warn">' + h.name + ' is hungry! A hamster under 20 Fullness cannot race.</div>' : '')
+    +   '</div>'
+    + '</div>'
+    + '<div class="food-list">'
+    // broke safety net: free scraps appear only while you can't afford the cheapest food
+    + (S.coins < Math.min.apply(null, FOODS.map(f => f.price)) ? foodCard(SCRAPS, h) : '')
+    + FOODS.map(f => foodCard(f, h)).join('') + '</div>';
+}
+
+function foodCard(f, h) {
+  const afford = S.coins >= f.price;
+  const st = S.hs[h.id];
+  const capped = (f.sp && st.foodSpeed >= FOOD_CAP_SPEED) || (f.st && st.foodStamina >= FOOD_CAP_STAM);
+  const priceHtml = f.price === 0
+    ? '<span class="free-chip">' + icon('check', 14) + 'FREE</span>'
+    : '<span class="price' + (afford ? '' : ' gray') + '">' + icon('coin', 18) + f.price + '</span>';
+  return '<div class="card food-card' + (f.price === 0 ? ' scraps-card' : afford ? '' : ' poor') + '" data-food="' + f.id + '" role="button" tabindex="0">'
+    + '<span class="food-ic">' + foodIcon(f.id, 42) + '</span>'
+    + '<div class="food-info">'
+    +   '<div class="food-name">' + f.name + (capped ? '<span class="cap-note">Food cap reached</span>' : '') + '</div>'
+    +   '<div class="food-desc">' + f.desc + '</div>'
+    + '</div>'
+    + priceHtml
+    + '</div>';
+}
+
+function spawnCrumbs(portrait) {
+  for (let i = 0; i < 6; i++) {
+    const c = el('span', 'crumb');
+    c.style.left = (44 + rand(-14, 14)) + '%';
+    c.style.top = (48 + rand(-8, 8)) + '%';
+    c.style.setProperty('--dx', rand(-30, 30).toFixed(0) + 'px');
+    portrait.appendChild(c);
+    setTimeout(() => c.remove(), 600);
+  }
+}
+
+/* Buy a food and feed it to the active hamster right away. */
+function feedFood(id, ctx) {
+  const f = FOODS.concat([SCRAPS]).find(x => x.id === id);
+  if (!f || feedBusy) return;
+  const h = activeDef();
+  const st = S.hs[h.id];
+
+  if (st.fullness > 95) { toast(h.name + ' is too full!', true); return; }
+  if (S.coins < f.price) { toast('Not enough coins!', true); return; }
+
+  feedBusy = true;
+  S.coins -= f.price;
+  renderCoins();
+
+  const portrait = ctx === 'feed' ? $('#feedPortrait') : null;
+  if (portrait) {
+    const svg = portrait.querySelector('.h-svg');
+    if (svg) { svg.classList.add('chew'); spawnCrumbs(portrait); }
+  }
+
+  setTimeout(() => {
+    const before = st.fullness;
+    st.fullness = clamp(st.fullness + f.fullness, 0, 100);
+    const notes = ['+' + Math.round(st.fullness - before) + ' Fullness'];
+
+    if (f.sp) {
+      const b = st.foodSpeed;
+      st.foodSpeed = Math.min(FOOD_CAP_SPEED, st.foodSpeed + f.sp);
+      notes.push(st.foodSpeed > b ? '+' + (st.foodSpeed - b) + ' Speed' : 'Speed food cap reached');
+    }
+    if (f.st) {
+      const b = st.foodStamina;
+      st.foodStamina = Math.min(FOOD_CAP_STAM, st.foodStamina + f.st);
+      notes.push(st.foodStamina > b ? '+' + (st.foodStamina - b) + ' Stamina' : 'Stamina food cap reached');
+    }
+    if (f.berry) { S.berryBoost = true; notes.push('20% Speed boost for the next race!'); }
+    if (f.id === 'scraps') notes.push('free forage!');
+
+    save();
+    feedBusy = false;
+    toast('Yum! ' + notes.join(' · '));
+    if (RENDERERS[currentScreen]) RENDERERS[currentScreen]();
+    renderFooter();
+  }, 700);
+}
+
+/* ============================================================
+   MY HAMSTERS
+   ============================================================ */
+function renderHamsters() {
+  const sec = $('#screen-hamsters');
+  const owned = HAMSTERS.filter(h => S.owned[h.id]);
+  sec.innerHTML = screenHeader('My Hamsters', 'stable')
+    + owned.map(h => {
+      const st = effStats(h);
+      const full = S.hs[h.id].fullness;
+      const act = h.id === S.activeId;
+      return '<div class="card pet-card' + (act ? ' active-card' : '') + '">'
+        + '<div class="pet-avatar">' + hamsterSVG(h, { size: 76, face: fullFace(full) }) + '</div>'
+        + '<div class="pet-mid">'
+        +   '<div class="pet-name">' + h.name + ' ' + rarityBadge(h.rarity) + '</div>'
+        +   '<div class="pet-stats">' + icon('bolt', 16) + ' ' + st.speed + ' &nbsp;' + icon('battery', 16) + ' ' + st.stamina + ' &nbsp;' + icon('bowl', 16) + ' ' + Math.round(full) + '</div>'
+        + (h.skill ? '<div class="pet-skill">' + icon('bolt', 15) + '<b>' + SKILLS[h.skill].name + '</b> — ' + SKILLS[h.skill].desc + '</div>' : '')
+        + '</div>'
+        + (act ? '<span class="badge-active">Active</span>'
+               : '<button class="btn small" type="button" data-switch="' + h.id + '">Race with ' + h.name + '</button>')
+        + '</div>';
+    }).join('');
+}
+
+function switchActive(id) {
+  if (!S.owned[id] || S.activeId === id) return;
+  S.activeId = id;
+  save();
+  toast('Now racing with ' + HAMSTERS.find(h => h.id === id).name + '!');
+  if (RENDERERS[currentScreen]) RENDERERS[currentScreen]();
+}
+
+/* ============================================================
+   Modal helpers (results + confirm dialog share the layer)
+   ============================================================ */
+function openModal(html, onClose) {
+  const layer = $('#modalLayer');
+  layer.classList.remove('hidden');
+  layer.innerHTML = '<div class="overlay"></div>' + html;
+  layer.dataset.onclose = onClose || '';
+}
+function closeModal() {
+  const layer = $('#modalLayer');
+  layer.classList.add('hidden');
+  layer.innerHTML = '';
+}
+
+function confirmDialog(text, onYes) {
+  window.__confirmYes = onYes;
+  openModal(''
+    + '<div class="modal-card">'
+    + '<h3 class="modal-title">Are you sure?</h3>'
+    + '<p class="modal-text">' + text + '</p>'
+    + '<div class="modal-btns">'
+    +   '<button class="btn blue" type="button" data-close="cancel">Cancel</button>'
+    +   '<button class="btn" type="button" id="confirmYes" style="background:var(--danger);box-shadow:0 4px 0 #C74B3E;">Yes, do it</button>'
+    + '</div>'
+    + '</div>');
+  $('#confirmYes').addEventListener('click', () => {
+    const fn = window.__confirmYes;
+    window.__confirmYes = null;
+    closeModal();
+    if (fn) fn();
+  });
+}
+
+'use strict';
+/* ============================================================
+   MaxHamster — SHOP
+   Tabs: Food / Gear / Hamsters.
+   ============================================================ */
+
+let shopTab = 'food';
+
+function renderShop() {
+  const sec = $('#screen-shop');
+  const h = activeDef();
+  let body = '';
+
+  if (shopTab === 'food') {
+    body = '<p class="shop-hint">Snacks are gobbled up instantly by ' + h.name + '!</p>'
+         + '<div class="food-list">' + FOODS.map(f => foodCard(f, h)).join('') + '</div>';
+  }
+
+  if (shopTab === 'gear') {
+    body = GEAR.map(g => {
+      const owned = !!S.gear[g.id];
+      const afford = S.coins >= g.price;
+      return '<div class="card gear-card' + (owned ? '' : afford ? '' : ' poor') + '" data-gear="' + g.id + '" role="button" tabindex="0">'
+        + '<span class="food-ic">' + gearIcon(g.id, 42) + '</span>'
+        + '<div class="food-info">'
+        +   '<div class="food-name">' + g.name + '</div>'
+        +   '<div class="food-desc">' + g.desc + '</div>'
+        + '</div>'
+        + (owned ? '<span class="owned-chip">' + icon('check', 16) + 'Owned</span>'
+                 : '<span class="price' + (afford ? '' : ' gray') + '">' + icon('coin', 18) + g.price + '</span>')
+        + '</div>';
+    }).join('');
+  }
+
+  if (shopTab === 'hamsters') {
+    body = HAMSTERS.map(hm => {
+      const owned = !!S.owned[hm.id];
+      const act = hm.id === S.activeId;
+      const afford = S.coins >= hm.price;
+      let right;
+      if (owned) {
+        right = act ? '<span class="badge-active">Active</span>'
+                    : '<button class="btn small blue" type="button" data-switch="' + hm.id + '">Switch</button>';
+      } else {
+        right = '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">'
+              + '<span class="price' + (afford ? '' : ' gray') + '">' + icon('coin', 18) + fmt(hm.price) + '</span>'
+              + '<button class="btn small green" type="button" data-buyham="' + hm.id + '">Buy</button>'
+              + '</div>';
+      }
+      return '<div class="card pet-card">'
+        + '<div class="pet-avatar">' + hamsterSVG(hm, { size: 76 }) + '</div>'
+        + '<div class="pet-mid">'
+        +   '<div class="pet-name">' + hm.name + ' ' + rarityBadge(hm.rarity) + '</div>'
+        +   '<div class="pet-stats">' + icon('bolt', 16) + ' ' + hm.speed + ' &nbsp;' + icon('battery', 16) + ' ' + hm.stamina + '</div>'
+        + (hm.skill ? '<div class="pet-skill">' + icon('bolt', 15) + '<b>' + SKILLS[hm.skill].name + '</b> — ' + SKILLS[hm.skill].desc + '</div>' : '')
+        + '</div>'
+        + right
+        + '</div>';
+    }).join('');
+  }
+
+  sec.innerHTML = screenHeader('Shop', 'stable')
+    + '<div class="tabs">'
+    +   '<button class="tab' + (shopTab === 'food' ? ' active' : '') + '" type="button" data-tab="food">Food</button>'
+    +   '<button class="tab' + (shopTab === 'gear' ? ' active' : '') + '" type="button" data-tab="gear">Gear</button>'
+    +   '<button class="tab' + (shopTab === 'hamsters' ? ' active' : '') + '" type="button" data-tab="hamsters">Hamsters</button>'
+    + '</div>'
+    + body;
+}
+
+function buyGear(id) {
+  const g = GEAR.find(x => x.id === id);
+  if (!g || S.gear[id]) return;
+  if (S.coins < g.price) { toast('Not enough coins!', true); return; }
+  S.coins -= g.price;
+  S.gear[id] = true;
+  save();
+  renderCoins();
+  toast(g.name + ' equipped!');
+  renderShop();
+}
+
+function buyHam(id) {
+  const h = HAMSTERS.find(x => x.id === id);
+  if (!h || S.owned[id]) return;
+  if (S.coins < h.price) { toast('Not enough coins!', true); return; }
+  S.coins -= h.price;
+  S.owned[id] = true;
+  S.hs[id] = { foodSpeed: 0, foodStamina: 0, fullness: 80 };
+  save();
+  renderCoins();
+  toast(h.name + ' joined the team!');
+  renderShop();
+}
+
+'use strict';
+/* ============================================================
+   MaxHamster — RACE
+   Race select, countdown, live race simulation with wobble +
+   rubber-banding, Cheer button, photo-finish freeze, results.
+   ============================================================ */
+
+const Race = {
+  phase: 'idle',      // idle | count | run | photo | frozen
+  tier: null,
+  racers: [],
+  order: [],
+  t: 0,
+  taps: 0,
+  timeScale: 1,
+  raf: 0,
+  last: 0,
+  photoAt: 0,
+  resultTimer: 0,
+  dustTimer: 0,
+  berry: false,
+};
+
+/* ============================================================
+   RACE SELECT
+   ============================================================ */
+function renderRaceSelect() {
+  const sec = $('#screen-raceselect');
+  sec.innerHTML = screenHeader('Race!', 'stable')
+    + '<div class="food-list">'
+    + TIERS.map(t => {
+        const locked = !meetsLock(t);
+        const afford = S.coins >= t.fee;
+        return '<div class="card tier-card' + (locked ? ' locked' : '') + '">'
+          + '<div class="tier-top">'
+          +   '<span class="tier-name">' + t.name + '</span>'
+          +   '<span class="diff-chip" style="background:' + t.diffColor + '">' + t.diff + '</span>'
+          + '</div>'
+          + '<div class="tier-nums">'
+          +   (t.fee === 0
+                ? '<span class="free-chip">' + icon('check', 14) + 'FREE entry</span>'
+                : '<span>Entry ' + icon('coin', 15) + '<b class="c-out">' + t.fee + '</b></span>')
+          +   '<span>1st prize ' + icon('coin', 15) + '<b class="c-in">' + t.prize + '</b></span>'
+          +   '<span class="tier-drain">' + icon('bowl', 15) + 'Burns ' + t.drain[0] + '-' + t.drain[1] + ' Fullness</span>'
+          +   '<span class="tier-wins">' + icon('trophy', 15) + S.wins[t.id] + ' won</span>'
+          + '</div>'
+          + (locked ? '<div class="lock-note">' + icon('lock', 20) + t.lockText + '</div>' : '')
+          + '<button class="btn green big-btn' + (afford ? '' : ' poor') + '" type="button" data-race="' + t.id + '"' + (locked ? ' disabled' : '') + '>'
+          +   (locked ? 'Locked' : 'Race!')
+          + '</button>'
+          + '</div>';
+      }).join('')
+    + '</div>';
+}
+
+/* ============================================================
+   RACE SETUP
+   ============================================================ */
+function makeRivals(tier) {
+  const names = shuffle(RIVAL_NAMES).slice(0, 3);
+  const colors = shuffle(RIVAL_COLORS).slice(0, 3);
+  return names.map((n, i) => ({
+    name: n,
+    colors: colors[i],
+    speed: Math.round(rand(tier.rivals[0], tier.rivals[1]) * 2) / 2,
+    stamina: Math.round(rand(tier.rivalStam[0], tier.rivalStam[1])),
+  }));
+}
+
+function startRace(tierId) {
+  const t = TIERS.find(x => x.id === tierId);
+  if (!t || Race.phase !== 'idle') return;
+  clearTimeout(Race.resultTimer); // no ghost results from a previous race
+  if (!meetsLock(t)) { toast(t.lockText + '!', true); return; }
+
+  const h = activeDef();
+  if (S.hs[h.id].fullness < 20) { toast(h.name + ' is too hungry to race!', true); return; }
+  if (S.coins < t.fee) { toast('Not enough coins for the entry fee!', true); return; }
+
+  // pay the entry fee, consume the berry boost, count the race
+  S.coins -= t.fee;
+  S.totalRaces++;
+  Race.berry = S.berryBoost;
+  S.berryBoost = false;
+  save();
+  renderCoins();
+
+  // build the four racers: 3 rivals on top lanes, the player on the bottom lane
+  const rivals = makeRivals(t);
+  const pStats = effStats(h);
+  const pSpeed = pStats.speed * (Race.berry ? 1.2 : 1);
+  const speeds = [pSpeed].concat(rivals.map(r => r.speed));
+  const med = median(speeds);
+
+  function mkRacer(name, colors, spd, stam, isP, skill) {
+    const T = 10 * Math.sqrt(med / spd); // seconds to finish at full pace
+    return {
+      name, colors, isP,
+      skill: skill || null, skillCue: false,
+      speed: spd, stamina: stam,
+      progress: 0, finished: false, time: null,
+      v: 100 / T,
+      fadePct: clamp(0.18 - 0.005 * stam, 0.03, 0.18),
+      a1: rand(0.06, 0.11), a2: rand(0.04, 0.08),
+      f1: rand(0.15, 0.30), f2: rand(0.40, 0.70),
+      p1: rand(0, 6.283), p2: rand(0, 6.283),
+      laneIdx: 0,
+    };
+  }
+
+  Race.racers = rivals
+    .map(r => mkRacer(r.name, r.colors, r.speed, r.stamina, false))
+    .concat([mkRacer(h.name, h.colors, pSpeed, pStats.stamina, true, h.skill)]);
+  Race.racers.forEach((r, i) => { r.laneIdx = i; });
+
+  Race.tier = t;
+  Race.t = 0;
+  Race.taps = 0;
+  Race.order = [];
+  Race.timeScale = 1;
+  Race.phase = 'count';
+
+  showScreen('race'); // RENDERERS.race = renderRaceScene
+  updateRacePositions();
+  runCountdown(() => {
+    Race.phase = 'run';
+    Race.last = performance.now();
+    $$('#screen-race .h-svg').forEach(s => s.classList.add('running'));
+    const btn = $('#cheerBtn');
+    if (btn) btn.disabled = false;
+    Race.raf = requestAnimationFrame(raceFrame);
+  });
+}
+
+/* ============================================================
+   RACE SCENE DOM
+   ============================================================ */
+function renderRaceScene() {
+  const t = Race.tier;
+  const sec = $('#screen-race');
+  if (!t) { sec.innerHTML = ''; return; }
+  const mySkill = SKILLS[activeDef().skill];
+  const lanes = Race.racers.map((r, i) =>
+    '<div class="lane' + (r.isP ? ' player-lane' : '') + '" data-lane="' + i + '">'
+    + '<div class="ham-wrap" id="ham' + i + '">'
+    +   '<span class="lane-chip">' + r.name + '</span>'
+    +   hamsterSVG(r.colors, { size: 58, face: 'run' })
+    + '</div>'
+    + '</div>'
+  ).join('');
+
+  sec.classList.remove('frozen');
+  sec.innerHTML = ''
+    + '<div class="race-head">'
+    +   '<button class="race-back" type="button" data-quitrace="stable">' + icon('back', 18) + 'Back to Stable</button>'
+    +   '<span class="race-tier">' + t.name + '</span>'
+    +   '<span class="race-prize">' + icon('trophy', 18) + ' 1st: ' + icon('coin', 15) + '<b>' + t.prize + '</b></span>'
+    + '</div>'
+    + '<div class="card track-card' + (t.id === 'worldcup' ? ' wc' : '') + '">'
+    +   '<div class="sky"><span class="cloud c1"></span><span class="cloud c2"></span><span class="cloud c3"></span><span class="sun"></span></div>'
+    +   '<div class="lanes">'
+    +     lanes
+    +     '<div class="startline"></div><div class="finishline"></div>'
+    +   '</div>'
+    + '</div>'
+    + '<div class="skill-line">'
+    +   (mySkill
+        ? icon('bolt', 16) + '<b>' + mySkill.name + '</b> ready — ' + mySkill.desc
+        : icon('bolt', 16) + 'Epic and Legendary hamsters have unique race skills!')
+    + '</div>'
+    + '<div class="cheer-bar">'
+    +   '<button id="cheerBtn" class="btn blue big-btn" type="button" disabled>'
+    +     icon('megaphone', 26) + 'CHEER! <b id="tapCount">10</b>'
+    +   '</button>'
+    + '</div>'
+    + '<div id="countdown" class="countdown"></div>'
+    + '<div id="photoFlash"></div>';
+
+  $('#cheerBtn').addEventListener('click', cheerTap);
+}
+
+function runCountdown(cb) {
+  const cd = $('#countdown');
+  const steps = ['3', '2', '1', 'GO!'];
+  let i = 0;
+  (function step() {
+    if (i >= steps.length) { cd.innerHTML = ''; cb(); return; }
+    cd.innerHTML = '<div class="count-num' + (steps[i] === 'GO!' ? ' go' : '') + '">' + steps[i] + '</div>';
+    const wasGo = steps[i] === 'GO!';
+    i++;
+    setTimeout(step, wasGo ? 650 : 820);
+  })();
+}
+
+/* ============================================================
+   LIVE SIMULATION
+   Speed stats decide the real winner; wobble creates lead changes
+   and rubber-banding keeps every race exciting.
+   ============================================================ */
+function raceFrame(now) {
+  if (Race.phase !== 'run' && Race.phase !== 'photo') return;
+  let dt = Math.min((now - Race.last) / 1000, 0.05);
+  Race.last = now;
+  const sdt = dt * Race.timeScale;
+  Race.t += sdt;
+
+  let maxP = 0;
+  for (const r of Race.racers) maxP = Math.max(maxP, r.progress);
+
+  for (const r of Race.racers) {
+    if (r.finished) continue;
+    const wob = r.a1 * Math.sin(6.283 * r.f1 * Race.t + r.p1)
+              + r.a2 * Math.sin(6.283 * r.f2 * Race.t + r.p2);
+    let fade = 0;
+    if (r.progress > 72) {
+      const k = Math.min(1, (r.progress - 72) / 28);
+      fade = r.fadePct * k * k * (3 - 2 * k); // stamina reduces pace fade here
+    }
+    if (r.skill === 'finalsprint') fade = 0; // Thunder never fades late-race
+    const gap = Math.max(0, maxP - r.progress);
+    const rubber = Math.min(0.14, gap * 0.045);
+    const slip = r.skill === 'slipstream' ? Math.min(0.22, gap * 0.055) : 0; // Pickles drafts back
+    const cheerM = r.isP ? 1 + 0.015 * Race.taps : 1;
+    const skillM = racerSkillMult(r);
+    r.progress += r.v * cheerM * skillM * (1 + wob - fade + rubber + slip) * sdt;
+
+    // one-time floating cue the first moment the skill kicks in
+    if (r.isP && r.skill && !r.skillCue && SKILLS[r.skill].at && SKILLS[r.skill].at(r, maxP)) {
+      r.skillCue = true;
+      const lane = $('.player-lane');
+      if (lane) {
+        const f = el('span', 'cheer-float skill-float', SKILLS[r.skill].cue);
+        lane.appendChild(f);
+        setTimeout(() => f.remove(), 1200);
+      }
+    }
+
+    if (r.progress >= 100) {
+      r.progress = 100;
+      r.finished = true;
+      r.time = Race.t;
+      Race.order.push(r);
+      const wrap = $('#ham' + r.laneIdx);
+      if (Race.order.length === 1) {
+        // leader crossed: dramatic photo-finish slow motion
+        Race.phase = 'photo';
+        Race.timeScale = 0.25;
+        Race.photoAt = now;
+        const btn = $('#cheerBtn');
+        if (btn) btn.disabled = true;
+      }
+      if (wrap && Race.order.length === 1) wrap.classList.add('winner');
+    }
+  }
+
+  updateRacePositions();
+
+  // dust puffs behind the runners
+  if (Race.phase === 'run') {
+    Race.dustTimer -= dt;
+    if (Race.dustTimer <= 0) {
+      Race.dustTimer = 0.17;
+      spawnDust();
+    }
+  }
+
+  const allDone = Race.racers.every(r => r.finished);
+  if (Race.phase === 'photo' && (allDone || now - Race.photoAt > 1200)) {
+    finishRace();
+    return;
+  }
+  Race.raf = requestAnimationFrame(raceFrame);
+}
+
+function updateRacePositions() {
+  Race.racers.forEach(r => {
+    const w = $('#ham' + r.laneIdx);
+    if (w) w.style.left = (3 + r.progress * 0.84) + '%';
+  });
+}
+
+/* Skill speed multipliers that stay active for parts of the race */
+function racerSkillMult(r) {
+  if (!r.skill) return 1;
+  let m = 1;
+  if (r.skill === 'rocketstart' && r.progress < 15) m += 0.20;
+  if (r.skill === 'turbocharge' && r.progress >= 50) m += 0.12;
+  if (r.skill === 'finalsprint' && r.progress > 75) m += 0.10;
+  return m;
+}
+
+function spawnDust() {
+  Race.racers.forEach(r => {
+    if (r.finished) return;
+    const lane = $('.lane[data-lane="' + r.laneIdx + '"]');
+    if (!lane) return;
+    const d = el('span', 'dust');
+    d.style.left = (1 + r.progress * 0.84 + rand(0, 2)) + '%';
+    d.style.bottom = rand(2, 14) + 'px';
+    lane.appendChild(d);
+    setTimeout(() => d.remove(), 650);
+  });
+}
+
+/* ============================================================
+   CHEER — up to 10 taps, each +1.5% speed for the rest of the race
+   ============================================================ */
+function cheerTap() {
+  if (Race.phase !== 'run' || Race.taps >= 10) return;
+  Race.taps++;
+  const counter = $('#tapCount');
+  if (counter) counter.textContent = String(10 - Race.taps);
+
+  const lane = $('.player-lane');
+  if (lane) {
+    const f = el('span', 'cheer-float', '+1.5% speed');
+    lane.appendChild(f);
+    setTimeout(() => f.remove(), 750);
+  }
+  const wrap = $('#ham' + (Race.racers.length - 1));
+  if (wrap) {
+    wrap.classList.add('burst');
+    setTimeout(() => wrap.classList.remove('burst'), 280);
+  }
+  if (Race.taps >= 10) {
+    const btn = $('#cheerBtn');
+    if (btn) { btn.disabled = true; btn.innerHTML = icon('megaphone', 26) + 'All cheered out!'; }
+  }
+}
+
+/* ============================================================
+   PHOTO FINISH + RESULTS
+   ============================================================ */
+function finishRace() {
+  Race.phase = 'frozen';
+  cancelAnimationFrame(Race.raf);
+  $('#screen-race').classList.add('frozen');
+
+  const rest = Race.racers.filter(r => !r.finished).sort((a, b) => b.progress - a.progress);
+  const finalOrder = Race.order.concat(rest);
+  const pRank = finalOrder.findIndex(r => r.isP) + 1;
+
+  const flash = $('#photoFlash');
+  if (flash) flash.classList.add('flash');
+  const banner = el('div', 'photo-banner', 'PHOTO FINISH!');
+  $('#screen-race').appendChild(banner);
+
+  // keep the handle so quitting/resetting can cancel a pending results popup
+  Race.resultTimer = setTimeout(() => { showResults(finalOrder, pRank); }, 1300);
+}
+
+function showResults(order, pRank) {
+  const t = Race.tier;
+  const h = activeDef();
+  const prizeMult = gearBonus().prizeMult;
+
+  let payout = 0;
+  if (pRank === 1) { payout = Math.round(t.prize * prizeMult); S.wins[t.id]++; S.totalWins++; }
+  else if (pRank === 2) { payout = Math.round(t.prize * 0.25 * prizeMult); }
+  S.coins += payout;
+
+  // Racing works up an appetite: the higher the cup, the more Fullness it burns.
+  // Nova's Iron Gut halves the burn.
+  let burn = Math.round(rand(t.drain[0], t.drain[1]));
+  const ironGut = h.skill === 'irongut';
+  if (ironGut) burn = Math.max(1, Math.floor(burn / 2));
+  const before = S.hs[h.id].fullness;
+  S.hs[h.id].fullness = Math.max(0, before - burn);
+  const burned = before - S.hs[h.id].fullness;
+
+  save();
+  renderCoins();
+  renderFooter();
+
+  const medals = ['1st', '2nd', '3rd', '4th'];
+  const heads = { 1: 'VICTORY!', 2: 'SO CLOSE!', 3: 'NICE TRY!', 4: 'OUCH...' };
+  const subs = {
+    1: h.name + ' takes the ' + t.name + '!',
+    2: 'Just a whisker behind the winner.',
+    3: 'Good run! A snack or some gear might help.',
+    4: 'Cheer louder next time!',
+  };
+
+  const rows = order.map((r, i) => {
+    let face = 'normal';
+    if (r.isP) face = pRank === 1 ? 'happy' : (pRank === 4 ? 'sad' : 'normal');
+    else if (i === 0) face = 'happy';
+    const cls = (r.isP && pRank === 4) ? 'shake' : '';
+    return '<div class="result-row' + (r.isP ? ' me' : '') + '">'
+      + '<span class="medal m' + (i + 1) + '">' + medals[i] + '</span>'
+      + '<span class="res-ham">' + hamsterSVG(r.colors, { size: 46, face: face, cls: cls }) + '</span>'
+      + '<span class="res-name">' + r.name + (r.isP ? ' (you)' : '') + '</span>'
+      + '<span class="res-time">' + (r.time ? r.time.toFixed(2) + 's' : '-') + '</span>'
+      + '</div>';
+  }).join('');
+
+  const prizeLine = payout > 0
+    ? '<div class="prize-line">' + icon('coin', 30) + ' +' + fmt(payout) + ' coins!</div>'
+      + (prizeMult > 1 ? '<span class="lucky-note">Lucky Cap bonus included</span>' : '')
+      + (Race.berry ? '<span class="berry-note">Super Berry boost was used</span>' : '')
+    : '<div class="prize-line none">No prize this time</div>'
+      + (Race.berry ? '<span class="berry-note">Super Berry boost was used</span>' : '');
+  const drainNote = '<span class="drain-note">' + icon('bowl', 14) + h.name + ' burned ' + burned + ' Fullness this race' + (ironGut ? ' — Iron Gut halved it!' : '') + '</span>'
+    + (S.hs[h.id].fullness < 20
+        ? '<span class="drain-note hungry">' + icon('bowl', 14) + h.name + ' is too hungry for another race — time to eat!</span>'
+        : '');
+
+  openModal(''
+    + '<div class="modal-card results-card">'
+    + '<div class="results-head r' + pRank + '">' + heads[pRank] + '</div>'
+    + '<div class="results-sub">' + subs[pRank] + '</div>'
+    + rows
+    + prizeLine
+    + drainNote
+    + '<div class="modal-btns">'
+    +   '<button class="btn" type="button" data-close="stable">Back to Stable</button>'
+    +   '<button class="btn green" type="button" data-again="' + t.id + '">Race again!</button>'
+    + '</div>'
+    + '</div>', 'stable');
+
+  if (pRank === 1) confettiBurst();
+}
+
+function confettiBurst() {
+  const layer = $('#confettiLayer');
+  const colors = ['#FF9838', '#58B368', '#4FC3F7', '#F4B740', '#F0629A', '#A367E8'];
+  for (let i = 0; i < 80; i++) {
+    const p = el('span', 'confetti-piece');
+    const size = rand(7, 14);
+    p.style.left = rand(0, 100) + 'vw';
+    p.style.width = size + 'px';
+    p.style.height = size * rand(0.7, 1.3) + 'px';
+    p.style.background = pick(colors);
+    p.style.animationDuration = rand(2.2, 4.2) + 's';
+    p.style.animationDelay = rand(0, 0.4) + 's';
+    p.style.borderRadius = Math.random() < 0.35 ? '50%' : '3px';
+    layer.appendChild(p);
+  }
+  setTimeout(() => { layer.innerHTML = ''; }, 5000);
+}
+
+/* helper used by the router */
+RENDERERS.race = renderRaceScene;
+
+'use strict';
+/* ============================================================
+   MaxHamster — BOOT
+   Global event delegation, reset, init.
+   ============================================================ */
+
+function doReset() {
+  try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ }
+  cancelAnimationFrame(Race.raf);
+  clearTimeout(Race.resultTimer);
+  Race.phase = 'idle';
+  Race.tier = null;
+  S = defaultState();
+  save();
+  closeModal();
+  lastCoins = null;
+  renderCoins();
+  showScreen('stable');
+  toast('Fresh start! Welcome back, Max!');
+}
+
+/* ---------- global click delegation ---------- */
+document.addEventListener('click', e => {
+  const nav = e.target.closest('[data-nav]');
+  if (nav) { showScreen(nav.dataset.nav); return; }
+
+  const back = e.target.closest('[data-back]');
+  if (back) { showScreen(back.dataset.back); return; }
+
+  // Escape hatch on the race screen (visible once the track is frozen):
+  // always leaves the race cleanly, never leaves the sim running.
+  const quit = e.target.closest('[data-quitrace]');
+  if (quit) {
+    cancelAnimationFrame(Race.raf);
+    clearTimeout(Race.resultTimer);
+    Race.phase = 'idle';
+    Race.tier = null;
+    showScreen(quit.dataset.quitrace || 'stable');
+    return;
+  }
+
+  const tab = e.target.closest('[data-tab]');
+  if (tab) { shopTab = tab.dataset.tab; renderShop(); return; }
+
+  const food = e.target.closest('[data-food]');
+  if (food) { feedFood(food.dataset.food, food.closest('#screen-shop') ? 'shop' : 'feed'); return; }
+
+  const gear = e.target.closest('[data-gear]');
+  if (gear) { buyGear(gear.dataset.gear); return; }
+
+  const buyHamBtn = e.target.closest('[data-buyham]');
+  if (buyHamBtn) { buyHam(buyHamBtn.dataset.buyham); return; }
+
+  const sw = e.target.closest('[data-switch]');
+  if (sw) { switchActive(sw.dataset.switch); return; }
+
+  const raceBtn = e.target.closest('[data-race]');
+  if (raceBtn) {
+    const tier = TIERS.find(x => x.id === raceBtn.dataset.race);
+    if (raceBtn.disabled) { if (tier) toast(tier.lockText + '!', true); return; }
+    startRace(raceBtn.dataset.race);
+    return;
+  }
+
+  const again = e.target.closest('[data-again]');
+  if (again) {
+    const t = TIERS.find(x => x.id === again.dataset.again);
+    const h = activeDef();
+    // Pre-check BEFORE closing the results modal: if the restart would be
+    // rejected, route the player somewhere useful instead of leaving them
+    // stranded on the frozen race track with no way out.
+    if (t && h && (S.hs[h.id] || { fullness: 0 }).fullness < 20) {
+      closeModal();
+      Race.phase = 'idle';
+      showScreen('feed');
+      toast(h.name + ' is too hungry for another race — snack time!', true);
+      return;
+    }
+    if (t && S.coins < t.fee) {
+      closeModal();
+      Race.phase = 'idle';
+      showScreen('raceselect');
+      toast('Not enough coins for the ' + t.name + ' entry fee!', true);
+      return;
+    }
+    closeModal();
+    Race.phase = 'idle'; // allow startRace to proceed
+    startRace(again.dataset.again);
+    return;
+  }
+
+  const close = e.target.closest('[data-close]');
+  if (close) {
+    closeModal();
+    Race.phase = 'idle';
+    showScreen(close.dataset.close === 'cancel' ? currentScreen : (close.dataset.close || 'stable'));
+    return;
+  }
+
+  // clicking the modal backdrop = same as "Back to Stable" for results
+  if (e.target.classList && e.target.classList.contains('overlay')) {
+    closeModal();
+    if (Race.phase === 'frozen' || Race.phase === 'idle') {
+      Race.phase = 'idle';
+      showScreen('stable');
+    }
+  }
+});
+
+/* keyboard: Enter/Space activates food & gear cards made focusable */
+document.addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.matches('[data-food],[data-gear]')) {
+    e.preventDefault();
+    e.target.click();
+  }
+});
+
+/* ---------- go! ---------- */
+load();
+$('#logoPaw').innerHTML = icon('paw', 34);
+renderCoins();
+showScreen('stable');
+$('#resetBtn').addEventListener('click', () => {
+  confirmDialog('This wipes your coins, hamsters, gear and trophies. There is no undo!', doReset);
+});
+
+window.addEventListener('beforeunload', save);
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+
+</script>
+</body>
+</html>
